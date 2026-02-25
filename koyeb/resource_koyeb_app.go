@@ -59,6 +59,7 @@ func resourceKoyebApp() *schema.Resource {
 
 		CreateContext: resourceKoyebAppCreate,
 		ReadContext:   resourceKoyebAppRead,
+		UpdateContext: resourceKoyebAppUpdate,
 		DeleteContext: resourceKoyebAppDelete,
 
 		Importer: &schema.ResourceImporter{
@@ -128,6 +129,20 @@ func resourceKoyebAppRead(ctx context.Context, d *schema.ResourceData, meta inte
 	setAppAttribute(d, *res.App)
 
 	return nil
+}
+
+func resourceKoyebAppUpdate(ctx context.Context, d *schema.ResourceData, meta interface{}) diag.Diagnostics {
+	client := meta.(*koyeb.APIClient)
+
+	res, resp, err := client.AppsApi.UpdateApp(context.Background(), d.Id()).App(koyeb.UpdateApp{
+		Name: toOpt(d.Get("name").(string)),
+	}).Execute()
+	if err != nil {
+		return diag.Errorf("Error updating app: %s (%v %v)", err, resp, res)
+	}
+
+	log.Printf("[INFO] Updated app name: %s", *res.App.Name)
+	return resourceKoyebAppRead(ctx, d, meta)
 }
 
 func resourceKoyebAppDelete(ctx context.Context, d *schema.ResourceData, meta interface{}) diag.Diagnostics {
